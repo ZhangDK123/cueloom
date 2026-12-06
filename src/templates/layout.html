@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{TITLE}}</title>
+  <meta name="description" content="{{DESCRIPTION}}">
+  <link rel="canonical" href="{{CANONICAL}}">
+  <link rel="icon" type="image/svg+xml" href="{{ASSET_PREFIX}}assets/favicon.svg">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{TITLE}}">
+  <meta property="og:description" content="{{DESCRIPTION}}">
+  <meta property="og:url" content="{{CANONICAL}}">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="{{ASSET_PREFIX}}assets/style.css">
+  <script type="application/ld+json">{{SCHEMA_JSON}}</script>
+</head>
+<body
+  data-default-tab="{{DEFAULT_TAB}}"
+  data-default-format="{{DEFAULT_FORMAT}}"
+  data-default-platform="{{DEFAULT_PLATFORM}}"
+  data-default-preset="{{DEFAULT_PRESET}}"
+  data-default-repurpose="{{DEFAULT_REPURPOSE}}"
+>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="{{HOME_HREF}}">
+        <img src="{{ASSET_PREFIX}}assets/favicon.svg" alt="CueLoom" width="28" height="28">
+        <span>CueLoom</span>
+        <span class="brand-badge" data-i18n="badge">100% Local · Zero Upload</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="{{HOME_HREF}}#workbench">Workbench</a>
+        <a href="{{ASSET_PREFIX}}tiktok-subtitle-safe-zone/">Safe Zone</a>
+        <a href="{{ASSET_PREFIX}}bilingual-srt-merger/">Bilingual</a>
+        <a href="{{HOME_HREF}}#batch-pro">Batch Pro</a>
+        <a href="{{HOME_HREF}}#all-tools">All 22 Tools</a>
+      </nav>
+      <div class="header-actions">
+        <button id="langToggle" class="btn btn-sm" type="button" aria-label="Switch Language">中文</button>
+        <button id="themeToggle" class="btn btn-sm" type="button" aria-label="Toggle Theme">☀ Light</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-grid">
+        <div>
+          <h1>{{H1}}</h1>
+          <p class="hero-sub">{{SUBTITLE}}</p>
+          <div class="trust-pills">
+            <span class="pill"><strong>Zero Upload</strong> — Runs in your browser</span>
+            <span class="pill"><strong>No Signup</strong> — Instant export</span>
+            <span class="pill"><strong>SRT · VTT · ASS · LRC</strong></span>
+            <span class="pill"><strong>EN / 中文</strong> CJK CPS-aware</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="workbench" class="workbench" aria-label="Subtitle Workbench">
+      <div class="tab-bar" role="tablist">
+        <div id="tabIndicator" class="tab-indicator" aria-hidden="true"></div>
+        <button class="tab-btn active" data-tab="qc" data-i18n="tabQc" type="button">QC &amp; Auto-Fix</button>
+        <button class="tab-btn" data-tab="safe" data-i18n="tabSafe" type="button">9:16 Safe Zone</button>
+        <button class="tab-btn" data-tab="bilingual" data-i18n="tabBilingual" type="button">Bilingual Merge / Split</button>
+        <button class="tab-btn" data-tab="sync" data-i18n="tabSync" type="button">Shift / Stretch / FPS</button>
+        <button class="tab-btn" data-tab="repurpose" data-i18n="tabRepurpose" type="button">Chapters &amp; Transcript</button>
+        <button class="tab-btn" data-tab="convert" data-i18n="tabConvert" type="button">Convert Formats</button>
+      </div>
+
+      <div class="wb-body">
+        <div class="wb-toolbar">
+          <div class="wb-toolbar-group">
+            <label class="file-drop-label">
+              <span data-i18n="loadFile">Upload SRT / VTT / ASS / LRC</span>
+              <input id="fileInput" type="file" accept=".srt,.vtt,.ass,.ssa,.lrc,.json,.txt">
+            </label>
+            <button id="btnSample" class="btn btn-sm" type="button" data-i18n="loadSample">Load Messy Demo</button>
+            <button id="btnClear" class="btn btn-sm btn-ghost" type="button" data-i18n="clear">Clear</button>
+          </div>
+          <div class="wb-toolbar-group">
+            <span id="detectedFmt" class="pill">Ready</span>
+            <button id="btnCopy" class="btn btn-sm" type="button" data-i18n="copyOut">Copy Output</button>
+            <button id="btnDownload" class="btn btn-sm btn-success" type="button" data-i18n="downloadOut">Download</button>
+          </div>
+        </div>
+
+        <!-- TAB 1: QC & AUTO-FIX -->
+        <div class="tab-panel active" data-panel="qc">
+          <div class="metrics-strip">
+            <div class="metric-card"><div class="metric-label" data-i18n="score">Health Score</div><div id="mScore" class="metric-val">—</div></div>
+            <div class="metric-card"><div class="metric-label" data-i18n="cues">Cues</div><div id="mCues" class="metric-val">0</div></div>
+            <div class="metric-card"><div class="metric-label" data-i18n="avgCps">Avg CPS</div><div id="mCps" class="metric-val">0</div></div>
+            <div class="metric-card"><div class="metric-label" data-i18n="overlaps">Overlaps</div><div id="mOverlaps" class="metric-val">0</div></div>
+            <div class="metric-card"><div class="metric-label" data-i18n="issuesFound">Issues</div><div id="mIssues" class="metric-val">0</div></div>
+          </div>
+
+          <div class="ctrl-row">
+            <div class="ctrl-field">
+              <label for="qcPreset">Standard Preset</label>
+              <select id="qcPreset" class="ctrl-select">
+                <option value="netflix">Netflix / Broadcast (42 ch, 20 CPS)</option>
+                <option value="youtube">YouTube Standard (42 ch, 22 CPS)</option>
+                <option value="tiktok">TikTok / Reels / Shorts (26 ch)</option>
+                <option value="cjk">CJK / Bilingual (中文 18字, 14 CPS)</option>
+              </select>
+            </div>
+            <div class="ctrl-field">
+              <label for="qcOutFmt">Output Format</label>
+              <select id="qcOutFmt" class="ctrl-select">
+                <option value="srt">SRT (.srt)</option>
+                <option value="vtt">WebVTT (.vtt)</option>
+                <option value="ass">ASS Styled (.ass)</option>
+              </select>
+            </div>
+            <label class="check-item"><input id="optFixOverlaps" type="checkbox" checked> Fix Overlaps</label>
+            <label class="check-item"><input id="optSmartWrap" type="checkbox" checked> Smart Line Wrap</label>
+            <label class="check-item"><input id="optStripHtml" type="checkbox" checked> Strip HTML/ASS Tags</label>
+            <label class="check-item"><input id="optStripSdh" type="checkbox" checked> Remove [Music]/SDH</label>
+            <label class="check-item"><input id="optStripFillers" type="checkbox" checked> Remove "um/uh"</label>
+            <label class="check-item"><input id="optClampDur" type="checkbox" checked> Clamp Min/Max Duration</label>
+            <button id="btnRunFix" class="btn btn-primary" type="button" data-i18n="runFix">Auto-Fix All Issues</button>
+          </div>
+          <div id="issuesBox" class="issues-list" aria-live="polite"></div>
+        </div>
+
+        <!-- TAB 2: 9:16 SAFE ZONE PREVIEWER -->
+        <div class="tab-panel" data-panel="safe">
+          <div class="safezone-grid">
+            <div class="phone-stage-wrap">
+              <div id="phoneFrame" class="phone-frame" aria-label="9:16 Vertical Video Safe Zone Preview">
+                <div id="szTopZone" class="sz-zone sz-top">TOP BAR UI</div>
+                <div id="szRightZone" class="sz-zone sz-right">LIKE / SHARE</div>
+                <div id="szBottomZone" class="sz-zone sz-bottom">CAPTION &amp; AUDIO UI</div>
+                <div id="szCaptionPreview" class="sz-caption-preview" title="Drag vertically to reposition"></div>
+              </div>
+              <div class="drag-hint" data-i18n="dragHint">Drag caption vertically inside phone · 1:1 spring physics</div>
+            </div>
+            <div>
+              <div id="szStatusBox" class="sz-status-box sz-status-safe">Checking safe zone…</div>
+              <div class="ctrl-row">
+                <div class="ctrl-field">
+                  <label for="szPlatform">Target Platform</label>
+                  <select id="szPlatform" class="ctrl-select">
+                    <option value="tiktok">TikTok (9:16)</option>
+                    <option value="reels">Instagram Reels (9:16)</option>
+                    <option value="shorts">YouTube Shorts (9:16)</option>
+                    <option value="douyin">Douyin / RedNote (抖音/小红书)</option>
+                  </select>
+                </div>
+                <div class="ctrl-field">
+                  <label for="szMarginV">Bottom Margin: <strong id="szMarginVVal">28%</strong></label>
+                  <input id="szMarginV" type="range" min="5" max="65" value="28">
+                </div>
+                <div class="ctrl-field">
+                  <label for="szFontSize">1080p Font Size: <strong id="szFontSizeVal">54px</strong></label>
+                  <input id="szFontSize" type="range" min="32" max="96" value="54">
+                </div>
+                <div class="ctrl-field">
+                  <label for="szMaxWidth">Caption Width: <strong id="szMaxWidthVal">64%</strong></label>
+                  <input id="szMaxWidth" type="range" min="45" max="95" value="64">
+                </div>
+              </div>
+              <div class="ctrl-field" style="margin-bottom:14px;">
+                <label for="szSampleText">Preview Caption Text (supports 2-line bilingual)</label>
+                <input id="szSampleText" class="ctrl-input" type="text" placeholder="Type caption preview or auto-uses cue #1...">
+              </div>
+              <div class="cta-stack">
+                <button id="btnExportAss" class="btn btn-primary" type="button">Export 1080×1920 Safe-Zone .ASS</button>
+                <button id="btnSnapSafe" class="btn" type="button" data-i18n="snapSafe">Snap to Safe Zone</button>
+              </div>
+              <p style="font-size:0.82rem;color:var(--text-muted);margin-top:10px;">
+                The exported <code>.ass</code> file bakes exact <code>PlayResX: 1080</code>, <code>PlayResY: 1920</code>, and pixel <code>MarginV</code> so FFmpeg, CapCut, and Aegisub render captions safely above platform buttons.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: BILINGUAL MERGE / SPLIT -->
+        <div class="tab-panel" data-panel="bilingual">
+          <div class="ctrl-row">
+            <label class="file-drop-label">
+              <span>Upload Secondary Track (Track B)</span>
+              <input id="secondaryFileInput" type="file" accept=".srt,.vtt,.ass,.lrc">
+            </label>
+            <div class="ctrl-field">
+              <label for="biTolerance">Sync Tolerance (ms)</label>
+              <input id="biTolerance" class="ctrl-input" type="number" value="450" min="50" max="5000" step="50" style="width:110px;">
+            </div>
+            <div class="ctrl-field">
+              <label for="biOrder">Line Order</label>
+              <select id="biOrder" class="ctrl-select">
+                <option value="primary-top">Track A Top / Track B Bottom</option>
+                <option value="secondary-top">Track B Top / Track A Bottom</option>
+              </select>
+            </div>
+            <div class="ctrl-field">
+              <label for="biOutFmt">Export As</label>
+              <select id="biOutFmt" class="ctrl-select">
+                <option value="srt">Bilingual SRT (.srt)</option>
+                <option value="ass">Styled Bilingual ASS (.ass)</option>
+              </select>
+            </div>
+            <div class="ctrl-field">
+              <label for="biUnmatched">Unmatched Cues</label>
+              <select id="biUnmatched" class="ctrl-select">
+                <option value="keep">Keep All</option>
+                <option value="drop">Only Matched</option>
+              </select>
+            </div>
+            <button id="btnBiMerge" class="btn btn-primary" type="button">Merge A + B</button>
+            <button id="btnBiSplit" class="btn" type="button">Split Bilingual Track A</button>
+          </div>
+          <div class="panel-box" style="margin-bottom:14px;">
+            <div class="panel-header"><span>Secondary Subtitle Track (Track B — e.g. Translated SRT)</span></div>
+            <textarea id="secondaryInput" class="code-area" style="min-height:140px;" placeholder="Paste translated SRT/VTT here..."></textarea>
+          </div>
+        </div>
+
+        <!-- TAB 4: SHIFT / STRETCH / FPS -->
+        <div class="tab-panel" data-panel="sync">
+          <div class="ctrl-row">
+            <div class="ctrl-field">
+              <label for="shiftMs">Global Offset (ms, e.g. +1200 or -500)</label>
+              <input id="shiftMs" class="ctrl-input" type="number" value="500" step="100" style="width:160px;">
+            </div>
+            <button id="btnShift" class="btn btn-primary" type="button">Apply Shift</button>
+
+            <div class="ctrl-field">
+              <label for="fpsFrom">From FPS</label>
+              <select id="fpsFrom" class="ctrl-select">
+                <option value="23.976">23.976</option>
+                <option value="24">24</option>
+                <option value="25" selected>25 (PAL)</option>
+                <option value="29.97">29.97 (NTSC)</option>
+                <option value="30">30</option>
+              </select>
+            </div>
+            <div class="ctrl-field">
+              <label for="fpsTo">To FPS</label>
+              <select id="fpsTo" class="ctrl-select">
+                <option value="23.976" selected>23.976</option>
+                <option value="24">24</option>
+                <option value="25">25</option>
+                <option value="29.97">29.97</option>
+                <option value="30">30</option>
+              </select>
+            </div>
+            <button id="btnFps" class="btn" type="button">Convert FPS</button>
+          </div>
+
+          <div class="ctrl-row">
+            <div class="ctrl-field"><label for="stFrom1">Anchor 1 Current</label><input id="stFrom1" class="ctrl-input" value="00:00:00,200" style="width:130px;"></div>
+            <div class="ctrl-field"><label for="stTo1">Anchor 1 Target</label><input id="stTo1" class="ctrl-input" value="00:00:00,200" style="width:130px;"></div>
+            <div class="ctrl-field"><label for="stFrom2">Anchor 2 Current</label><input id="stFrom2" class="ctrl-input" value="00:00:15,600" style="width:130px;"></div>
+            <div class="ctrl-field"><label for="stTo2">Anchor 2 Target</label><input id="stTo2" class="ctrl-input" value="00:00:17,600" style="width:130px;"></div>
+            <button id="btnFillAnchors" class="btn btn-sm" type="button">Auto-Fill Anchors</button>
+            <button id="btnStretch" class="btn btn-primary" type="button">Apply 2-Point Stretch</button>
+          </div>
+        </div>
+
+        <!-- TAB 5: REPURPOSE -->
+        <div class="tab-panel" data-panel="repurpose">
+          <div class="ctrl-row">
+            <div class="ctrl-field">
+              <label for="repMode">Repurpose Output</label>
+              <select id="repMode" class="ctrl-select">
+                <option value="chapters">YouTube Chapters (00:00 format)</option>
+                <option value="transcript">Clean Podcast Transcript</option>
+                <option value="markdown">Markdown Show Notes</option>
+                <option value="csv">Spreadsheet CSV Table</option>
+              </select>
+            </div>
+            <div class="ctrl-field">
+              <label for="repGapSec">Pause Gap Threshold (sec)</label>
+              <input id="repGapSec" class="ctrl-input" type="number" value="3.5" min="0.5" max="30" step="0.5" style="width:110px;">
+            </div>
+            <label class="check-item"><input id="repTimestamps" type="checkbox"> Include Paragraph Timestamps</label>
+            <button id="btnRunRepurpose" class="btn btn-primary" type="button">Generate</button>
+          </div>
+        </div>
+
+        <!-- TAB 6: FORMAT CONVERTER -->
+        <div class="tab-panel" data-panel="convert">
+          <div class="ctrl-row">
+            <div class="ctrl-field">
+              <label for="convTarget">Target Format</label>
+              <select id="convTarget" class="ctrl-select">
+                <option value="vtt">WebVTT (.vtt)</option>
+                <option value="srt">SubRip (.srt)</option>
+                <option value="ass">Advanced SubStation Alpha (.ass)</option>
+                <option value="lrc">Synced Lyrics (.lrc)</option>
+                <option value="txt">Plain Text (.txt)</option>
+                <option value="csv">CSV Table (.csv)</option>
+                <option value="json">Structured JSON (.json)</option>
+              </select>
+            </div>
+            <button id="btnRunConvert" class="btn btn-primary" type="button">Convert Now</button>
+          </div>
+        </div>
+
+        <!-- SHARED IO EDITORS -->
+        <div class="io-grid" style="margin-top:16px;">
+          <div class="panel-box">
+            <div class="panel-header">
+              <span data-i18n="inputLabel">Source Subtitles (auto-detects SRT, VTT, ASS, LRC, JSON)</span>
+            </div>
+            <textarea id="mainInput" class="code-area" spellcheck="false" placeholder="Paste .srt, .vtt, .ass, or .lrc content here..."></textarea>
+          </div>
+          <div class="panel-box">
+            <div class="panel-header">
+              <span data-i18n="outputLabel">Processed Output</span>
+              <span id="outputFmtBadge" class="pill">.SRT</span>
+            </div>
+            <textarea id="mainOutput" class="code-area" spellcheck="false" readonly placeholder="Processed output appears here..."></textarea>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- COMMERCIAL PRO / REVENUE BLOCK -->
+    <section id="batch-pro" class="pro-banner" aria-label="CueLoom Batch Pro">
+      <div>
+        <h2 data-i18n="proTitle">Processing 50+ Videos a Week? Get CueLoom Batch Pro (One-Time License)</h2>
+        <p style="margin:0;color:var(--text-muted);font-size:0.93rem;" data-i18n="proSub">
+          Stop dragging files one by one. Run local folder-wide batch cleanup, bilingual ASS styling, and FFmpeg burn-in presets offline on Windows &amp; macOS — zero subscription.
+        </p>
+        <ul class="pro-list">
+          <li><strong>Recursive Folder Engine:</strong> Clean, re-wrap, and QC 500+ SRT/VTT files in under 2 seconds.</li>
+          <li><strong>Auto-Safe-Zone ASS + FFmpeg Burn-In Scripts:</strong> Ready-to-run batch commands for TikTok, Reels, Shorts &amp; Douyin.</li>
+          <li><strong>Agency QC JSON Reports:</strong> Flag every overlap, high-CPS line, and broken cue before client delivery.</li>
+          <li><strong>100% Offline &amp; Private:</strong> Runs on your own machine with zero cloud limits or recurring monthly fees.</li>
+        </ul>
+      </div>
+      <div class="pro-cta-card">
+        <div>
+          <div class="price-tag">
+            <span class="price-num">$19</span>
+            <span class="price-note">one-time · or ¥29 国内永久买断</span>
+          </div>
+          <p style="margin:6px 0 0;font-size:0.84rem;color:var(--text-muted);">
+            Includes CueLoom Offline CLI + Double-Click Windows/Mac Batch Launcher + Lifetime v1.x Updates.
+          </p>
+        </div>
+        <div class="cta-stack">
+          <a class="btn btn-primary" href="{{PRO_GLOBAL_URL}}" target="_blank" rel="noopener" data-i18n="proCtaGlobal">Get Batch Pro ($19 One-Time)</a>
+          <a class="btn btn-success" href="{{PRO_CN_URL}}" target="_blank" rel="noopener" data-i18n="proCtaCn">国内买断版 (¥29 永久)</a>
+          <a class="btn btn-sm" href="{{GITHUB_URL}}" target="_blank" rel="noopener" data-i18n="proCtaGithub">Free CLI on GitHub</a>
+        </div>
+      </div>
+    </section>
+
+    {{GUIDE_HTML}}
+
+    <section class="section-block" aria-label="Frequently Asked Questions">
+      <h2>Frequently Asked Questions</h2>
+      <div class="faq-list">
+        {{FAQ_HTML}}
+      </div>
+    </section>
+
+    <section id="all-tools" class="section-block" aria-label="All Subtitle Tools">
+      <h2>All 22 Free Local Subtitle &amp; Creator Tools</h2>
+      <div class="tools-grid">
+        {{TOOLS_GRID_HTML}}
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-row">
+      <div><strong>CueLoom</strong> — 100% Local-First Creator Subtitle Workbench. Your files never leave your browser.</div>
+      <div><a href="{{ASSET_PREFIX}}sitemap.xml">Sitemap</a> · <a href="{{GITHUB_URL}}" target="_blank" rel="noopener">GitHub</a> · <a href="{{HOME_HREF}}#batch-pro">Batch Pro</a></div>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="{{ASSET_PREFIX}}assets/app.js"></script>
+</body>
+</html>
