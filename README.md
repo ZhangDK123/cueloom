@@ -11,6 +11,7 @@
 - **Live Workbench:** https://zhangdk123.github.io/cueloom/ *(zero signup, works offline once loaded)*
 - **Interactive 9:16 Safe Zone Checker:** https://zhangdk123.github.io/cueloom/tiktok-subtitle-safe-zone/
 - **Bilingual SRT/ASS Merger:** https://zhangdk123.github.io/cueloom/bilingual-srt-merger/
+- **Official Afdian Creator Page (国内爱发电官方主页):** https://ifdian.net/a/cueloom
 
 ---
 
@@ -55,8 +56,8 @@ python cli/cueloom_cli.py merge-dir ./bilingual_folder --out ./merged_ass --form
 Processing 50+ videos/week for an agency, YouTube automation channel, or short-form studio?
 
 - **One-time purchase ($19 Global / ¥29 China) — No subscriptions.**
+- **China Official Store (爱发电官方主页 / ¥29 永久买断):** https://ifdian.net/a/cueloom
 - Includes **4 Windows `.bat` + 3 macOS `.command` one-drop preset launchers**, **auto-opened Visual HTML Client QC Dashboard**, **folder bilingual auto-pairing**, **FFmpeg 9:16 burn-in preset pack**, **5-second demo samples**, and **Commercial License with lifetime v1.x updates**.
-- *(Direct store checkout links will be live in `config/site.json` shortly.)*
 
 ---
 
