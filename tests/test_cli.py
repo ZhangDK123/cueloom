@@ -44,6 +44,7 @@ def test_site_build() -> None:
     assert (DIST / "assets" / "engine.js").is_file()
     assert (DIST / "assets" / "app.js").is_file()
     assert (DIST / "assets" / "style.css").is_file()
+    assert (DIST / "assets" / "og-cover.png").is_file()
 
     pages = json.loads((ROOT / "config" / "pages.json").read_text(encoding="utf-8"))
     assert len(pages) == 22
@@ -75,6 +76,7 @@ def test_cli_batch_and_merge() -> None:
 
         out_dir = tmp / "out"
         report_path = tmp / "qc.json"
+        html_report_path = tmp / "qc_report.html"
         ff_script = tmp / "burn.bat"
 
         subprocess.run(
@@ -95,6 +97,8 @@ def test_cli_batch_and_merge() -> None:
                 "--strip-fillers",
                 "--report",
                 str(report_path),
+                "--html-report",
+                str(html_report_path),
                 "--gen-ffmpeg-script",
                 str(ff_script),
             ],
@@ -112,6 +116,10 @@ def test_cli_batch_and_merge() -> None:
         assert rep["processed"] == 1
         assert rep["files"][0]["before"]["overlaps"] == 1
         assert rep["files"][0]["after"]["overlaps"] == 0
+        assert html_report_path.is_file()
+        html_txt = html_report_path.read_text(encoding="utf-8")
+        assert "CueLoom Batch Pro" in html_txt
+        assert "video_en.srt" in html_txt
         assert ff_script.is_file()
 
         merged_out = tmp / "bilingual.ass"
@@ -122,6 +130,18 @@ def test_cli_batch_and_merge() -> None:
         merged_txt = merged_out.read_text(encoding="utf-8")
         assert "欢迎回到频道" in merged_txt
         assert "\\N{\\c&H0066E5FF&" in merged_txt
+
+        # Test batch bilingual folder merge-dir
+        pair_dir = tmp / "pairs"
+        pair_dir.mkdir()
+        (pair_dir / "ep01_en.srt").write_text(SAMPLE_EN, encoding="utf-8")
+        (pair_dir / "ep01_zh.srt").write_text(SAMPLE_ZH, encoding="utf-8")
+        pair_out = tmp / "pairs_out"
+        subprocess.run(
+            [sys.executable, str(CLI), "merge-dir", str(pair_dir), "--out", str(pair_out), "--platform", "douyin"],
+            check=True,
+        )
+        assert (pair_out / "ep01_bilingual.ass").is_file()
 
 
 if __name__ == "__main__":

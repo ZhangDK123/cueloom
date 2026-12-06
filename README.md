@@ -4,6 +4,8 @@
 [![Local First](https://img.shields.io/badge/privacy-100%25%20local-38bdf8.svg)](#)
 [![License: MIT](https://img.shields.io/badge/CLI-Open%20Core-f59e0b.svg)](#)
 
+![CueLoom Subtitle QC and 9:16 Safe-Zone Workbench](src/assets/og-cover.png)
+
 **Fix messy Whisper/CapCut captions, preview TikTok / Reels / Shorts / Douyin 9:16 safe zones, merge bilingual tracks, and generate YouTube chapters — 100% inside your browser with zero uploads and zero subscription paywalls.**
 
 - **Live Workbench:** https://zhangdk123.github.io/cueloom/ *(zero signup, works offline once loaded)*
@@ -36,25 +38,25 @@ Most online subtitle tools force file uploads, hide basic fixes behind $19/mo su
 Requires Python 3.10+ (zero third-party packages):
 
 ```bash
-# Recursively clean an entire folder and output a QC JSON report
-python cli/cueloom_cli.py fix ./raw_subs --out ./clean_subs --preset netflix --strip-sdh --strip-fillers --report ./qc_report.json
+# Recursively clean an entire folder and output JSON + Visual HTML QC dashboard
+python cli/cueloom_cli.py fix ./raw_subs --out ./clean_subs --preset netflix --strip-sdh --strip-fillers --report ./qc_report.json --html-report ./QC_Report.html
 
 # Export TikTok 1080x1920 safe-zone .ass subtitles + FFmpeg burn-in helper script
 python cli/cueloom_cli.py fix ./raw_subs --out ./ass_out --preset tiktok --format ass --platform tiktok --gen-ffmpeg-script ./burn_all.bat
 
-# Merge English + Chinese tracks into dual-color .ass
-python cli/cueloom_cli.py merge en.srt zh.srt --out bilingual.ass --tolerance 450
+# Batch-pair an entire folder of *_en.srt + *_zh.srt into dual-color .ass
+python cli/cueloom_cli.py merge-dir ./bilingual_folder --out ./merged_ass --format ass --platform tiktok
 ```
 
 ---
 
-## Batch Pro License
+## Batch Pro License (v1.1)
 
-Processing 50+ videos/week for an agency, YouTube automation channel, or localization team?
+Processing 50+ videos/week for an agency, YouTube automation channel, or short-form studio?
 
 - **One-time purchase ($19 Global / ¥29 China) — No subscriptions.**
-- Includes drag-and-drop Windows/macOS batch launchers, agency QC report templates, custom FFmpeg safe-zone burn-in presets, and commercial support.
-- *(Contact / Purchase links updated via `config/site.json` once store checkout is active.)*
+- Includes **4 Windows `.bat` + 3 macOS `.command` one-drop preset launchers**, **auto-opened Visual HTML Client QC Dashboard**, **folder bilingual auto-pairing**, **FFmpeg 9:16 burn-in preset pack**, **5-second demo samples**, and **Commercial License with lifetime v1.x updates**.
+- *(Direct store checkout links will be live in `config/site.json` shortly.)*
 
 ---
 

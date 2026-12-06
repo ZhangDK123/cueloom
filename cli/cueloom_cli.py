@@ -8,10 +8,12 @@ bilingual SRT/ASS merging, 9:16 safe-zone ASS export, and FFmpeg batch scripts.
 from __future__ import annotations
 
 import argparse
+import html as html_lib
 import json
 import re
 import sys
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 
 PRESETS = {
@@ -237,8 +239,30 @@ def fix_cues(
         if curr.end_ms > nxt.start_ms - p["gap_ms"]:
             curr.end_ms = min(nxt.start_ms, max(curr.start_ms + 250, nxt.start_ms - p["gap_ms"]))
     if wrap:
+        split_out: list[Cue] = []
         for c in out:
-            c.text = smart_wrap(c.text, p["max_chars"], p["cjk"])
+            wrapped = smart_wrap(c.text, p["max_chars"], p["cjk"])
+            lines = wrapped.split("\n")
+            if len(lines) <= p["max_lines"]:
+                split_out.append(Cue(c.start_ms, c.end_ms, wrapped))
+            else:
+                chunks = [
+                    "\n".join(lines[i : i + p["max_lines"]])
+                    for i in range(0, len(lines), p["max_lines"])
+                ]
+                weights = [max(1.0, visual_len(ch.replace("\n", ""), p["cjk"])) for ch in chunks]
+                total_w = sum(weights)
+                total_dur = max(len(chunks) * 300, c.end_ms - c.start_ms)
+                cursor = c.start_ms
+                for idx_ch, (ch, w) in enumerate(zip(chunks, weights)):
+                    if idx_ch == len(chunks) - 1:
+                        seg_end = max(cursor + 250, c.end_ms)
+                    else:
+                        seg_dur = max(250, round(total_dur * (w / total_w)))
+                        seg_end = min(c.end_ms - p["gap_ms"], cursor + seg_dur)
+                    split_out.append(Cue(cursor, seg_end, ch))
+                    cursor = seg_end + p["gap_ms"]
+        out = split_out
     return out
 
 
@@ -313,6 +337,104 @@ def serialize(cues: list[Cue], fmt: str, platform: str = "tiktok") -> str:
     return "\n\n".join(f"{i}\n{fmt_srt(c.start_ms)} --> {fmt_srt(c.end_ms)}\n{c.text}" for i, c in enumerate(cues, 1)) + ("\n" if cues else "")
 
 
+def render_html_report(reports: list[dict], preset: str, platform: str) -> str:
+    total_files = len(reports)
+    avg_before = round(sum(r["before"]["score"] for r in reports) / total_files) if total_files else 100
+    avg_after = round(sum(r["after"]["score"] for r in reports) / total_files) if total_files else 100
+    overlaps_fixed = sum(max(0, r["before"]["overlaps"] - r["after"]["overlaps"]) for r in reports)
+    long_fixed = sum(max(0, r["before"]["long_lines"] - r["after"]["long_lines"]) for r in reports)
+    generated = datetime.now().strftime("%Y-%m-%d %H:%M")
+
+    rows = []
+    for r in reports:
+        b, a = r["before"], r["after"]
+        delta = a["score"] - b["score"]
+        badge_cls = "pass" if a["score"] >= 85 and a["overlaps"] == 0 else "warn"
+        badge_txt = "PASS" if badge_cls == "pass" else "REVIEW"
+        rows.append(
+            "<tr>"
+            f'<td class="mono">{html_lib.escape(r["file"])}</td>'
+            f'<td>{b["cues"]} &rarr; {a["cues"]}</td>'
+            f'<td><span class="score-before">{b["score"]}</span> &rarr; <strong class="score-after">{a["score"]}</strong> '
+            f'<span class="delta">({"+" if delta >= 0 else ""}{delta})</span></td>'
+            f'<td>{b["overlaps"]} &rarr; <strong>{a["overlaps"]}</strong></td>'
+            f'<td>{b["long_lines"]} &rarr; <strong>{a["long_lines"]}</strong></td>'
+            f'<td>{b["high_cps"]} &rarr; {a["high_cps"]}</td>'
+            f'<td><span class="badge {badge_cls}">{badge_txt}</span></td>'
+            "</tr>"
+        )
+
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CueLoom Batch Pro — Visual QC Report</title>
+<style>
+  :root {{ --bg:#09090b; --card:#141418; --border:rgba(255,255,255,0.1); --text:#f4f4f5; --muted:#a1a1aa; --green:#30d158; --blue:#0a84ff; --amber:#ff9f0a; }}
+  * {{ box-sizing:border-box; }}
+  body {{ margin:0; padding:32px 24px; background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif; -webkit-font-smoothing:antialiased; }}
+  .wrap {{ max-width:1080px; margin:0 auto; }}
+  .head {{ display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:12px; margin-bottom:24px; }}
+  h1 {{ margin:0; font-size:1.6rem; letter-spacing:-0.025em; }}
+  .meta {{ color:var(--muted); font-size:0.86rem; }}
+  .kpis {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin-bottom:24px; }}
+  .kpi {{ background:var(--card); border:1px solid var(--border); border-radius:16px; padding:16px 18px; }}
+  .kpi-label {{ font-size:0.78rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.04em; }}
+  .kpi-val {{ font-size:1.75rem; font-weight:700; margin-top:6px; letter-spacing:-0.02em; }}
+  .kpi-val.green {{ color:var(--green); }}
+  .card {{ background:var(--card); border:1px solid var(--border); border-radius:18px; overflow:hidden; }}
+  table {{ width:100%; border-collapse:collapse; font-size:0.9rem; }}
+  th, td {{ padding:12px 14px; text-align:left; border-bottom:1px solid var(--border); }}
+  th {{ color:var(--muted); font-size:0.78rem; text-transform:uppercase; letter-spacing:0.04em; background:rgba(255,255,255,0.02); }}
+  tr:last-child td {{ border-bottom:none; }}
+  .mono {{ font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:0.84rem; }}
+  .score-before {{ color:var(--muted); }}
+  .score-after {{ color:var(--green); }}
+  .delta {{ color:var(--blue); font-size:0.8rem; }}
+  .badge {{ display:inline-block; padding:3px 9px; border-radius:999px; font-size:0.74rem; font-weight:700; letter-spacing:0.03em; }}
+  .badge.pass {{ background:rgba(48,209,88,0.16); color:var(--green); }}
+  .badge.warn {{ background:rgba(255,159,10,0.16); color:var(--amber); }}
+  .foot {{ margin-top:18px; color:var(--muted); font-size:0.82rem; display:flex; justify-content:space-between; }}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div>
+      <h1>CueLoom Batch Pro — Subtitle QC Report</h1>
+      <div class="meta">Preset: <strong>{html_lib.escape(preset.upper())}</strong> &middot; Platform: <strong>{html_lib.escape(platform.upper())}</strong> &middot; Generated {generated}</div>
+    </div>
+    <div class="meta">100% Offline Local Engine</div>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><div class="kpi-label">Files Processed</div><div class="kpi-val">{total_files}</div></div>
+    <div class="kpi"><div class="kpi-label">Avg Health Score</div><div class="kpi-val green">{avg_before} &rarr; {avg_after}</div></div>
+    <div class="kpi"><div class="kpi-label">Overlaps Fixed</div><div class="kpi-val">{overlaps_fixed}</div></div>
+    <div class="kpi"><div class="kpi-label">Long Lines Fixed</div><div class="kpi-val">{long_fixed}</div></div>
+  </div>
+  <div class="card">
+    <table>
+      <thead>
+        <tr>
+          <th>File</th><th>Cues</th><th>Health Score</th><th>Overlaps</th><th>Long Lines</th><th>High CPS</th><th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {"".join(rows)}
+      </tbody>
+    </table>
+  </div>
+  <div class="foot">
+    <span>CueLoom Batch Pro v1.1</span>
+    <span>Zero Upload &middot; Local Agency QC Deliverable</span>
+  </div>
+</div>
+</body>
+</html>
+"""
+
+
 def cmd_fix(args: argparse.Namespace) -> int:
     src = Path(args.input).resolve()
     out_dir = Path(args.out).resolve()
@@ -349,10 +471,52 @@ def cmd_fix(args: argparse.Namespace) -> int:
         rep_path.parent.mkdir(parents=True, exist_ok=True)
         rep_path.write_text(json.dumps({"preset": args.preset, "processed": len(reports), "files": reports}, ensure_ascii=False, indent=2), encoding="utf-8")
 
+    if args.html_report:
+        html_path = Path(args.html_report).resolve()
+        html_path.parent.mkdir(parents=True, exist_ok=True)
+        html_path.write_text(render_html_report(reports, args.preset, args.platform), encoding="utf-8")
+
     if args.gen_ffmpeg_script:
         Path(args.gen_ffmpeg_script).write_text("\n".join(ffmpeg_lines) + "\n", encoding="utf-8")
 
     print(f"Processed {len(reports)} file(s) -> {out_dir}")
+    return 0
+
+
+def cmd_merge_dir(args: argparse.Namespace) -> int:
+    src = Path(args.input).resolve()
+    out_dir = Path(args.out).resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    p_suf = args.primary_suffix.lower()
+    s_suf = args.secondary_suffix.lower()
+
+    all_subs = sorted(p for p in src.rglob("*") if p.is_file() and p.suffix.lower() in {".srt", ".vtt", ".ass", ".ssa"})
+    by_dir_stem: dict[tuple[Path, str], Path] = {}
+    for p in all_subs:
+        by_dir_stem[(p.parent, p.stem.lower())] = p
+
+    merged_count = 0
+    for p in all_subs:
+        low_stem = p.stem.lower()
+        if not low_stem.endswith(p_suf):
+            continue
+        base_stem = p.stem[: len(p.stem) - len(p_suf)]
+        partner = by_dir_stem.get((p.parent, base_stem.lower() + s_suf))
+        if not partner:
+            continue
+        p_cues = parse_subtitles(p.read_text(encoding="utf-8", errors="replace"))
+        s_cues = parse_subtitles(partner.read_text(encoding="utf-8", errors="replace"))
+        merged = merge_bilingual(p_cues, s_cues, tolerance_ms=args.tolerance, order=args.order)
+        rel_parent = p.parent.relative_to(src)
+        out_path = out_dir / rel_parent / f"{base_stem}_bilingual.{args.format}"
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(serialize(merged, args.format, args.platform), encoding="utf-8")
+        merged_count += 1
+
+    if merged_count == 0:
+        print(f"No matching *{args.primary_suffix} + *{args.secondary_suffix} pairs found in {src}.", file=sys.stderr)
+        return 1
+    print(f"Merged {merged_count} bilingual pair(s) -> {out_dir}")
     return 0
 
 
@@ -383,6 +547,7 @@ def main() -> int:
     p_fix.add_argument("--strip-sdh", action="store_true")
     p_fix.add_argument("--strip-fillers", action="store_true")
     p_fix.add_argument("--report", help="Optional QC JSON report path")
+    p_fix.add_argument("--html-report", help="Optional standalone visual HTML QC report path")
     p_fix.add_argument("--gen-ffmpeg-script", help="Optional .bat burn-in helper output path")
     p_fix.set_defaults(func=cmd_fix)
 
@@ -394,6 +559,17 @@ def main() -> int:
     p_merge.add_argument("--order", choices=["primary-top", "secondary-top"], default="primary-top")
     p_merge.add_argument("--platform", choices=list(SAFE_MARGIN_V_PCT.keys()), default="tiktok")
     p_merge.set_defaults(func=cmd_merge)
+
+    p_mdir = sub.add_parser("merge-dir", help="Batch-pair and merge bilingual subtitles across a folder")
+    p_mdir.add_argument("input", help="Folder containing paired subtitle files")
+    p_mdir.add_argument("--out", required=True, help="Output folder")
+    p_mdir.add_argument("--primary-suffix", default="_en", help="Filename suffix for Track A (default: _en)")
+    p_mdir.add_argument("--secondary-suffix", default="_zh", help="Filename suffix for Track B (default: _zh)")
+    p_mdir.add_argument("--format", choices=["srt", "vtt", "ass"], default="ass")
+    p_mdir.add_argument("--tolerance", type=int, default=450)
+    p_mdir.add_argument("--order", choices=["primary-top", "secondary-top"], default="primary-top")
+    p_mdir.add_argument("--platform", choices=list(SAFE_MARGIN_V_PCT.keys()), default="tiktok")
+    p_mdir.set_defaults(func=cmd_merge_dir)
 
     args = parser.parse_args()
     return args.func(args)

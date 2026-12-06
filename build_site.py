@@ -112,6 +112,7 @@ def build() -> int:
             "{{TITLE}}": html.escape(page["title"]),
             "{{DESCRIPTION}}": html.escape(page["description"]),
             "{{CANONICAL}}": html.escape(canonical),
+            "{{OG_IMAGE_URL}}": html.escape(f"{base_url}/assets/og-cover.png"),
             "{{ASSET_PREFIX}}": asset_prefix,
             "{{HOME_HREF}}": home_href,
             "{{H1}}": html.escape(page["h1"]),
